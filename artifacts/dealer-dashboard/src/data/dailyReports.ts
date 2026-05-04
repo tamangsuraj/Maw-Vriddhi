@@ -1,11 +1,15 @@
 export interface DailyReport {
   id: string;
   date: string;
+  nepaliDate: string;
   dealerId: string;
   dealerName: string;
-  agentId: string;
-  agentName: string;
-  enquiries: number;
+  model: "NAMMI Box" | "NAMMI VIGO" | "SERES";
+  walkIn: number;
+  digital: number;
+  telephone: number;
+  fieldActivity: number;
+  totalEnquiry: number;
   testDrives: number;
   bookings: number;
   retail: number;
@@ -13,57 +17,77 @@ export interface DailyReport {
   remarks: string;
 }
 
-const generateDate = (daysAgo: number) => {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  return d.toISOString().split("T")[0];
+const d = (offset: number) => {
+  const dt = new Date("2026-05-04");
+  dt.setDate(dt.getDate() - offset);
+  return dt.toISOString().split("T")[0];
 };
 
 export const dailyReports: DailyReport[] = [
-  { id: "R001", date: generateDate(0), dealerId: "D001", dealerName: "MAW Kathmandu Central", agentId: "A001", agentName: "Anil Sharma", enquiries: 12, testDrives: 5, bookings: 3, retail: 2, revenue: 1000000, remarks: "Good walk-in traffic" },
-  { id: "R002", date: generateDate(0), dealerId: "D002", dealerName: "MAW Pokhara", agentId: "A005", agentName: "Elina Rai", enquiries: 8, testDrives: 3, bookings: 2, retail: 2, revenue: 1000000, remarks: "Holiday season boost" },
-  { id: "R003", date: generateDate(1), dealerId: "D001", dealerName: "MAW Kathmandu Central", agentId: "A002", agentName: "Binod Thapa", enquiries: 10, testDrives: 4, bookings: 2, retail: 1, revenue: 500000, remarks: "" },
-  { id: "R004", date: generateDate(1), dealerId: "D003", dealerName: "MAW Lalitpur", agentId: "A008", agentName: "Hari Bhattarai", enquiries: 7, testDrives: 2, bookings: 1, retail: 1, revenue: 500000, remarks: "Test drive event" },
-  { id: "R005", date: generateDate(2), dealerId: "D001", dealerName: "MAW Kathmandu Central", agentId: "A001", agentName: "Anil Sharma", enquiries: 14, testDrives: 6, bookings: 4, retail: 3, revenue: 1500000, remarks: "Corporate client visit" },
-  { id: "R006", date: generateDate(2), dealerId: "D005", dealerName: "MAW Biratnagar", agentId: "A011", agentName: "Kiran Tamang", enquiries: 9, testDrives: 4, bookings: 2, retail: 2, revenue: 1000000, remarks: "" },
-  { id: "R007", date: generateDate(3), dealerId: "D002", dealerName: "MAW Pokhara", agentId: "A006", agentName: "Fahim Ansari", enquiries: 11, testDrives: 5, bookings: 3, retail: 2, revenue: 1000000, remarks: "New model showcase" },
-  { id: "R008", date: generateDate(3), dealerId: "D004", dealerName: "MAW Bhaktapur", agentId: "A010", agentName: "Jeevan Koirala", enquiries: 5, testDrives: 2, bookings: 1, retail: 0, revenue: 0, remarks: "Low footfall" },
-  { id: "R009", date: generateDate(4), dealerId: "D001", dealerName: "MAW Kathmandu Central", agentId: "A003", agentName: "Chandra Adhikari", enquiries: 9, testDrives: 3, bookings: 2, retail: 2, revenue: 1000000, remarks: "" },
-  { id: "R010", date: generateDate(4), dealerId: "D007", dealerName: "MAW Dharan", agentId: "A014", agentName: "Nisha Shrestha", enquiries: 8, testDrives: 3, bookings: 2, retail: 1, revenue: 500000, remarks: "" },
-  { id: "R011", date: generateDate(5), dealerId: "D001", dealerName: "MAW Kathmandu Central", agentId: "A001", agentName: "Anil Sharma", enquiries: 15, testDrives: 7, bookings: 5, retail: 4, revenue: 2000000, remarks: "Dasain festival demand" },
-  { id: "R012", date: generateDate(5), dealerId: "D003", dealerName: "MAW Lalitpur", agentId: "A009", agentName: "Indira Magar", enquiries: 6, testDrives: 2, bookings: 1, retail: 1, revenue: 500000, remarks: "" },
-  { id: "R013", date: generateDate(6), dealerId: "D002", dealerName: "MAW Pokhara", agentId: "A005", agentName: "Elina Rai", enquiries: 13, testDrives: 6, bookings: 3, retail: 3, revenue: 1500000, remarks: "" },
-  { id: "R014", date: generateDate(7), dealerId: "D006", dealerName: "MAW Butwal", agentId: "A013", agentName: "Manish Pandey", enquiries: 4, testDrives: 1, bookings: 1, retail: 0, revenue: 0, remarks: "Below target" },
-  { id: "R015", date: generateDate(7), dealerId: "D001", dealerName: "MAW Kathmandu Central", agentId: "A002", agentName: "Binod Thapa", enquiries: 11, testDrives: 5, bookings: 3, retail: 2, revenue: 1000000, remarks: "" },
-  { id: "R016", date: generateDate(8), dealerId: "D005", dealerName: "MAW Biratnagar", agentId: "A012", agentName: "Laxmi Gurung", enquiries: 7, testDrives: 3, bookings: 2, retail: 1, revenue: 500000, remarks: "" },
-  { id: "R017", date: generateDate(9), dealerId: "D001", dealerName: "MAW Kathmandu Central", agentId: "A004", agentName: "Dipesh Karki", enquiries: 8, testDrives: 3, bookings: 2, retail: 1, revenue: 500000, remarks: "" },
-  { id: "R018", date: generateDate(10), dealerId: "D003", dealerName: "MAW Lalitpur", agentId: "A008", agentName: "Hari Bhattarai", enquiries: 9, testDrives: 4, bookings: 2, retail: 2, revenue: 1000000, remarks: "" },
-  { id: "R019", date: generateDate(11), dealerId: "D007", dealerName: "MAW Dharan", agentId: "A014", agentName: "Nisha Shrestha", enquiries: 10, testDrives: 4, bookings: 3, retail: 2, revenue: 1000000, remarks: "" },
-  { id: "R020", date: generateDate(12), dealerId: "D002", dealerName: "MAW Pokhara", agentId: "A006", agentName: "Fahim Ansari", enquiries: 9, testDrives: 4, bookings: 2, retail: 2, revenue: 1000000, remarks: "" },
-  { id: "R021", date: generateDate(13), dealerId: "D001", dealerName: "MAW Kathmandu Central", agentId: "A001", agentName: "Anil Sharma", enquiries: 13, testDrives: 5, bookings: 4, retail: 3, revenue: 1500000, remarks: "" },
-  { id: "R022", date: generateDate(14), dealerId: "D004", dealerName: "MAW Bhaktapur", agentId: "A010", agentName: "Jeevan Koirala", enquiries: 6, testDrives: 2, bookings: 1, retail: 1, revenue: 500000, remarks: "" },
-  { id: "R023", date: generateDate(15), dealerId: "D005", dealerName: "MAW Biratnagar", agentId: "A011", agentName: "Kiran Tamang", enquiries: 11, testDrives: 5, bookings: 3, retail: 2, revenue: 1000000, remarks: "" },
-  { id: "R024", date: generateDate(16), dealerId: "D008", dealerName: "MAW Birgunj", agentId: "A015", agentName: "Ojasvi Basnet", enquiries: 4, testDrives: 1, bookings: 1, retail: 0, revenue: 0, remarks: "Slow day" },
-  { id: "R025", date: generateDate(17), dealerId: "D003", dealerName: "MAW Lalitpur", agentId: "A009", agentName: "Indira Magar", enquiries: 8, testDrives: 3, bookings: 2, retail: 1, revenue: 500000, remarks: "" },
-  { id: "R026", date: generateDate(18), dealerId: "D002", dealerName: "MAW Pokhara", agentId: "A007", agentName: "Gita Poudel", enquiries: 7, testDrives: 2, bookings: 1, retail: 1, revenue: 500000, remarks: "" },
-  { id: "R027", date: generateDate(19), dealerId: "D006", dealerName: "MAW Butwal", agentId: "A013", agentName: "Manish Pandey", enquiries: 5, testDrives: 2, bookings: 1, retail: 1, revenue: 500000, remarks: "" },
-  { id: "R028", date: generateDate(20), dealerId: "D001", dealerName: "MAW Kathmandu Central", agentId: "A002", agentName: "Binod Thapa", enquiries: 12, testDrives: 6, bookings: 3, retail: 3, revenue: 1500000, remarks: "" },
-  { id: "R029", date: generateDate(21), dealerId: "D007", dealerName: "MAW Dharan", agentId: "A014", agentName: "Nisha Shrestha", enquiries: 9, testDrives: 4, bookings: 2, retail: 2, revenue: 1000000, remarks: "" },
-  { id: "R030", date: generateDate(22), dealerId: "D005", dealerName: "MAW Biratnagar", agentId: "A012", agentName: "Laxmi Gurung", enquiries: 8, testDrives: 3, bookings: 2, retail: 1, revenue: 500000, remarks: "" },
+  { id: "R001", date: d(0),  nepaliDate: "Baisakh 21", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 5,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 8,  testDrives: 7,  bookings: 0, retail: 1, revenue: 3400000, remarks: "Good walk-in day" },
+  { id: "R002", date: d(0),  nepaliDate: "Baisakh 21", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 1,  digital: 1, telephone: 0, fieldActivity: 0,  totalEnquiry: 3,  testDrives: 4,  bookings: 1, retail: 0, revenue: 0,       remarks: "" },
+  { id: "R003", date: d(0),  nepaliDate: "Baisakh 21", dealerId: "D009", dealerName: "Euro Automobiles",        model: "NAMMI VIGO", walkIn: 0,  digital: 0, telephone: 0, fieldActivity: 16, totalEnquiry: 16, testDrives: 0,  bookings: 3, retail: 0, revenue: 0,       remarks: "Field activity - Chitwan" },
+  { id: "R004", date: d(1),  nepaliDate: "Baisakh 20", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 0,  digital: 1, telephone: 0, fieldActivity: 0,  totalEnquiry: 2,  testDrives: 0,  bookings: 0, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R005", date: d(1),  nepaliDate: "Baisakh 20", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 1,  digital: 1, telephone: 0, fieldActivity: 0,  totalEnquiry: 2,  testDrives: 0,  bookings: 1, retail: 1, revenue: 3279000, remarks: "" },
+  { id: "R006", date: d(1),  nepaliDate: "Baisakh 20", dealerId: "D003", dealerName: "Silver Moon",             model: "NAMMI VIGO", walkIn: 0,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 0,  testDrives: 0,  bookings: 1, retail: 1, revenue: 3400000, remarks: "Follow-up converted" },
+  { id: "R007", date: d(2),  nepaliDate: "Baisakh 19", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 1,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 3,  testDrives: 4,  bookings: 3, retail: 2, revenue: 6800000, remarks: "" },
+  { id: "R008", date: d(2),  nepaliDate: "Baisakh 19", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 0,  digital: 0, telephone: 0, fieldActivity: 5,  totalEnquiry: 5,  testDrives: 3,  bookings: 3, retail: 2, revenue: 6558000, remarks: "Field activity generated leads" },
+  { id: "R009", date: d(2),  nepaliDate: "Baisakh 19", dealerId: "D005", dealerName: "Brisha Enterprise",       model: "NAMMI VIGO", walkIn: 0,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 0,  testDrives: 1,  bookings: 0, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R010", date: d(3),  nepaliDate: "Baisakh 17", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 3,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 8,  testDrives: 5,  bookings: 5, retail: 2, revenue: 6800000, remarks: "Strong day" },
+  { id: "R011", date: d(3),  nepaliDate: "Baisakh 17", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 5,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 5,  testDrives: 5,  bookings: 5, retail: 3, revenue: 9837000, remarks: "" },
+  { id: "R012", date: d(3),  nepaliDate: "Baisakh 17", dealerId: "D006", dealerName: "Emrald Motors",           model: "NAMMI VIGO", walkIn: 2,  digital: 0, telephone: 1, fieldActivity: 0,  totalEnquiry: 3,  testDrives: 2,  bookings: 1, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R013", date: d(4),  nepaliDate: "Baisakh 16", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 4,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 6,  testDrives: 3,  bookings: 3, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R014", date: d(4),  nepaliDate: "Baisakh 16", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 1,  digital: 1, telephone: 0, fieldActivity: 0,  totalEnquiry: 2,  testDrives: 2,  bookings: 3, retail: 1, revenue: 3279000, remarks: "" },
+  { id: "R015", date: d(4),  nepaliDate: "Baisakh 16", dealerId: "D003", dealerName: "Silver Moon",             model: "NAMMI VIGO", walkIn: 1,  digital: 3, telephone: 0, fieldActivity: 0,  totalEnquiry: 5,  testDrives: 0,  bookings: 1, retail: 2, revenue: 6800000, remarks: "" },
+  { id: "R016", date: d(5),  nepaliDate: "Baisakh 15", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 3,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 6,  testDrives: 4,  bookings: 2, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R017", date: d(5),  nepaliDate: "Baisakh 15", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 3,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 3,  testDrives: 3,  bookings: 2, retail: 1, revenue: 3279000, remarks: "" },
+  { id: "R018", date: d(5),  nepaliDate: "Baisakh 15", dealerId: "D009", dealerName: "Euro Automobiles",        model: "NAMMI VIGO", walkIn: 2,  digital: 0, telephone: 0, fieldActivity: 3,  totalEnquiry: 5,  testDrives: 2,  bookings: 1, retail: 0, revenue: 0,       remarks: "" },
+  { id: "R019", date: d(6),  nepaliDate: "Baisakh 14", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 2,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 4,  testDrives: 2,  bookings: 0, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R020", date: d(6),  nepaliDate: "Baisakh 14", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 2,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 2,  testDrives: 2,  bookings: 0, retail: 0, revenue: 0,       remarks: "" },
+  { id: "R021", date: d(6),  nepaliDate: "Baisakh 14", dealerId: "D004", dealerName: "Bhattarai Brothers",      model: "NAMMI VIGO", walkIn: 1,  digital: 0, telephone: 0, fieldActivity: 2,  totalEnquiry: 3,  testDrives: 1,  bookings: 1, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R022", date: d(7),  nepaliDate: "Baisakh 13", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 2,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 3,  testDrives: 3,  bookings: 0, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R023", date: d(7),  nepaliDate: "Baisakh 13", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 1,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 1,  testDrives: 1,  bookings: 0, retail: 0, revenue: 0,       remarks: "" },
+  { id: "R024", date: d(7),  nepaliDate: "Baisakh 13", dealerId: "D006", dealerName: "Emrald Motors",           model: "NAMMI Box",  walkIn: 2,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 2,  testDrives: 1,  bookings: 1, retail: 1, revenue: 3279000, remarks: "" },
+  { id: "R025", date: d(9),  nepaliDate: "Baisakh 11", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 2,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 5,  testDrives: 3,  bookings: 2, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R026", date: d(9),  nepaliDate: "Baisakh 11", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 4,  digital: 0, telephone: 1, fieldActivity: 0,  totalEnquiry: 5,  testDrives: 3,  bookings: 1, retail: 0, revenue: 0,       remarks: "" },
+  { id: "R027", date: d(9),  nepaliDate: "Baisakh 11", dealerId: "D009", dealerName: "Euro Automobiles",        model: "NAMMI Box",  walkIn: 4,  digital: 0, telephone: 0, fieldActivity: 12, totalEnquiry: 16, testDrives: 2,  bookings: 2, retail: 0, revenue: 0,       remarks: "Field activity in Chitwan" },
+  { id: "R028", date: d(10), nepaliDate: "Baisakh 10", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 2,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 7,  testDrives: 4,  bookings: 2, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R029", date: d(10), nepaliDate: "Baisakh 10", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 4,  digital: 0, telephone: 1, fieldActivity: 0,  totalEnquiry: 5,  testDrives: 3,  bookings: 2, retail: 1, revenue: 3279000, remarks: "" },
+  { id: "R030", date: d(10), nepaliDate: "Baisakh 10", dealerId: "D003", dealerName: "Silver Moon",             model: "NAMMI VIGO", walkIn: 1,  digital: 2, telephone: 0, fieldActivity: 0,  totalEnquiry: 4,  testDrives: 0,  bookings: 0, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R031", date: d(11), nepaliDate: "Baisakh 9",  dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 3,  digital: 1, telephone: 0, fieldActivity: 0,  totalEnquiry: 5,  testDrives: 3,  bookings: 0, retail: 0, revenue: 0,       remarks: "" },
+  { id: "R032", date: d(11), nepaliDate: "Baisakh 9",  dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 2,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 2,  testDrives: 1,  bookings: 0, retail: 0, revenue: 0,       remarks: "" },
+  { id: "R033", date: d(11), nepaliDate: "Baisakh 9",  dealerId: "D004", dealerName: "Bhattarai Brothers",      model: "NAMMI Box",  walkIn: 1,  digital: 0, telephone: 1, fieldActivity: 2,  totalEnquiry: 4,  testDrives: 2,  bookings: 1, retail: 1, revenue: 3279000, remarks: "" },
+  { id: "R034", date: d(12), nepaliDate: "Baisakh 8",  dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 2,  digital: 1, telephone: 0, fieldActivity: 0,  totalEnquiry: 3,  testDrives: 2,  bookings: 0, retail: 0, revenue: 0,       remarks: "" },
+  { id: "R035", date: d(12), nepaliDate: "Baisakh 8",  dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 1,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 1,  testDrives: 1,  bookings: 0, retail: 0, revenue: 0,       remarks: "" },
+  { id: "R036", date: d(12), nepaliDate: "Baisakh 8",  dealerId: "D005", dealerName: "Brisha Enterprise",       model: "NAMMI VIGO", walkIn: 2,  digital: 2, telephone: 1, fieldActivity: 0,  totalEnquiry: 5,  testDrives: 2,  bookings: 2, retail: 0, revenue: 0,       remarks: "" },
+  { id: "R037", date: d(13), nepaliDate: "Baisakh 7",  dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 3,  digital: 1, telephone: 1, fieldActivity: 0,  totalEnquiry: 6,  testDrives: 4,  bookings: 2, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R038", date: d(13), nepaliDate: "Baisakh 7",  dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 2,  digital: 1, telephone: 0, fieldActivity: 0,  totalEnquiry: 3,  testDrives: 2,  bookings: 1, retail: 0, revenue: 0,       remarks: "" },
+  { id: "R039", date: d(13), nepaliDate: "Baisakh 7",  dealerId: "D009", dealerName: "Euro Automobiles",        model: "NAMMI VIGO", walkIn: 3,  digital: 0, telephone: 0, fieldActivity: 8,  totalEnquiry: 11, testDrives: 2,  bookings: 0, retail: 0, revenue: 0,       remarks: "Field campaign" },
+  { id: "R040", date: d(14), nepaliDate: "Baisakh 6",  dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 3,  digital: 1, telephone: 1, fieldActivity: 0,  totalEnquiry: 9,  testDrives: 5,  bookings: 3, retail: 2, revenue: 6800000, remarks: "Good conversion day" },
+  { id: "R041", date: d(14), nepaliDate: "Baisakh 6",  dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 4,  digital: 2, telephone: 1, fieldActivity: 2,  totalEnquiry: 9,  testDrives: 4,  bookings: 3, retail: 1, revenue: 3279000, remarks: "" },
+  { id: "R042", date: d(14), nepaliDate: "Baisakh 6",  dealerId: "D006", dealerName: "Emrald Motors",           model: "NAMMI VIGO", walkIn: 4,  digital: 1, telephone: 1, fieldActivity: 0,  totalEnquiry: 6,  testDrives: 3,  bookings: 2, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R043", date: d(16), nepaliDate: "Baisakh 4",  dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 2,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 7,  testDrives: 4,  bookings: 0, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R044", date: d(16), nepaliDate: "Baisakh 4",  dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 5,  digital: 1, telephone: 0, fieldActivity: 0,  totalEnquiry: 6,  testDrives: 4,  bookings: 1, retail: 0, revenue: 0,       remarks: "" },
+  { id: "R045", date: d(16), nepaliDate: "Baisakh 4",  dealerId: "D003", dealerName: "Silver Moon",             model: "NAMMI VIGO", walkIn: 1,  digital: 4, telephone: 0, fieldActivity: 0,  totalEnquiry: 6,  testDrives: 0,  bookings: 1, retail: 2, revenue: 6800000, remarks: "Digital leads converting well" },
+  { id: "R046", date: d(17), nepaliDate: "Baisakh 3",  dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 3,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 6,  testDrives: 4,  bookings: 1, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R047", date: d(17), nepaliDate: "Baisakh 3",  dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 3,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 3,  testDrives: 3,  bookings: 0, retail: 0, revenue: 0,       remarks: "" },
+  { id: "R048", date: d(17), nepaliDate: "Baisakh 3",  dealerId: "D004", dealerName: "Bhattarai Brothers",      model: "NAMMI VIGO", walkIn: 2,  digital: 1, telephone: 0, fieldActivity: 0,  totalEnquiry: 3,  testDrives: 2,  bookings: 1, retail: 1, revenue: 3400000, remarks: "" },
+  { id: "R049", date: d(18), nepaliDate: "Baisakh 2",  dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI VIGO", walkIn: 5,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 8,  testDrives: 5,  bookings: 2, retail: 1, revenue: 3400000, remarks: "Good opening day" },
+  { id: "R050", date: d(18), nepaliDate: "Baisakh 2",  dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "NAMMI Box",  walkIn: 1,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 1,  testDrives: 1,  bookings: 0, retail: 0, revenue: 0,       remarks: "" },
+  { id: "R051", date: d(18), nepaliDate: "Baisakh 2",  dealerId: "D001", dealerName: "MAW (Naxal Showroom)",    model: "SERES",      walkIn: 1,  digital: 0, telephone: 0, fieldActivity: 0,  totalEnquiry: 2,  testDrives: 0,  bookings: 0, retail: 1, revenue: 4800000, remarks: "SERES Premium delivery" },
 ];
 
 export const getDailyTrend = () => {
-  const last14 = Array.from({ length: 14 }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() - (13 - i));
-    const dateStr = d.toISOString().split("T")[0];
-    const reports = dailyReports.filter(r => r.date === dateStr);
-    return {
-      date: dateStr.slice(5),
-      enquiries: reports.reduce((s, r) => s + r.enquiries, 0) || Math.floor(Math.random() * 20) + 30,
-      bookings: reports.reduce((s, r) => s + r.bookings, 0) || Math.floor(Math.random() * 8) + 10,
-      retail: reports.reduce((s, r) => s + r.retail, 0) || Math.floor(Math.random() * 5) + 5,
-    };
-  });
-  return last14;
+  const days: { date: string; enquiries: number; bookings: number; retail: number }[] = [];
+  for (let i = 20; i >= 1; i--) {
+    const dt = new Date("2026-05-04");
+    dt.setDate(dt.getDate() - i);
+    const dateStr = dt.toISOString().split("T")[0];
+    const dayReports = dailyReports.filter(r => r.date === dateStr);
+    const enq = dayReports.reduce((s, r) => s + r.totalEnquiry, 0);
+    const bk  = dayReports.reduce((s, r) => s + r.bookings, 0);
+    const ret = dayReports.reduce((s, r) => s + r.retail, 0);
+    days.push({ date: dt.toLocaleDateString("en", { month: "short", day: "numeric" }), enquiries: enq || 0, bookings: bk || 0, retail: ret || 0 });
+  }
+  return days;
 };

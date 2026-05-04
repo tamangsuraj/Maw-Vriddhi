@@ -7,6 +7,7 @@ export interface Agent {
   testDrives: number;
   bookings: number;
   retail: number;
+  pipelineCount: number;
   revenue: number;
   targetMonthly: number;
   achievedMonthly: number;
@@ -14,19 +15,46 @@ export interface Agent {
 }
 
 export const agents: Agent[] = [
-  { id: "A001", name: "Anil Sharma", dealerId: "D001", dealerName: "MAW Kathmandu Central", enquiries: 78, testDrives: 32, bookings: 22, retail: 17, revenue: 8500000, targetMonthly: 18, achievedMonthly: 17, rank: 1 },
-  { id: "A002", name: "Binod Thapa", dealerId: "D001", dealerName: "MAW Kathmandu Central", enquiries: 65, testDrives: 28, bookings: 18, retail: 14, revenue: 7000000, targetMonthly: 15, achievedMonthly: 14, rank: 2 },
-  { id: "A003", name: "Chandra Adhikari", dealerId: "D001", dealerName: "MAW Kathmandu Central", enquiries: 55, testDrives: 22, bookings: 15, retail: 11, revenue: 5500000, targetMonthly: 13, achievedMonthly: 11, rank: 4 },
-  { id: "A004", name: "Dipesh Karki", dealerId: "D001", dealerName: "MAW Kathmandu Central", enquiries: 48, testDrives: 19, bookings: 12, retail: 9, revenue: 4500000, targetMonthly: 10, achievedMonthly: 9, rank: 6 },
-  { id: "A005", name: "Elina Rai", dealerId: "D002", dealerName: "MAW Pokhara", enquiries: 72, testDrives: 30, bookings: 20, retail: 16, revenue: 8000000, targetMonthly: 16, achievedMonthly: 16, rank: 3 },
-  { id: "A006", name: "Fahim Ansari", dealerId: "D002", dealerName: "MAW Pokhara", enquiries: 58, testDrives: 24, bookings: 16, retail: 13, revenue: 6500000, targetMonthly: 14, achievedMonthly: 13, rank: 5 },
-  { id: "A007", name: "Gita Poudel", dealerId: "D002", dealerName: "MAW Pokhara", enquiries: 44, testDrives: 17, bookings: 11, retail: 8, revenue: 4000000, targetMonthly: 10, achievedMonthly: 8, rank: 9 },
-  { id: "A008", name: "Hari Bhattarai", dealerId: "D003", dealerName: "MAW Lalitpur", enquiries: 62, testDrives: 25, bookings: 17, retail: 12, revenue: 6000000, targetMonthly: 14, achievedMonthly: 12, rank: 7 },
-  { id: "A009", name: "Indira Magar", dealerId: "D003", dealerName: "MAW Lalitpur", enquiries: 53, testDrives: 21, bookings: 14, retail: 10, revenue: 5000000, targetMonthly: 12, achievedMonthly: 10, rank: 8 },
-  { id: "A010", name: "Jeevan Koirala", dealerId: "D004", dealerName: "MAW Bhaktapur", enquiries: 45, testDrives: 18, bookings: 11, retail: 8, revenue: 4000000, targetMonthly: 10, achievedMonthly: 8, rank: 10 },
-  { id: "A011", name: "Kiran Tamang", dealerId: "D005", dealerName: "MAW Biratnagar", enquiries: 68, testDrives: 27, bookings: 19, retail: 14, revenue: 7000000, targetMonthly: 15, achievedMonthly: 14, rank: 4 },
-  { id: "A012", name: "Laxmi Gurung", dealerId: "D005", dealerName: "MAW Biratnagar", enquiries: 52, testDrives: 20, bookings: 13, retail: 10, revenue: 5000000, targetMonthly: 11, achievedMonthly: 10, rank: 8 },
-  { id: "A013", name: "Manish Pandey", dealerId: "D006", dealerName: "MAW Butwal", enquiries: 42, testDrives: 16, bookings: 10, retail: 7, revenue: 3500000, targetMonthly: 9, achievedMonthly: 7, rank: 12 },
-  { id: "A014", name: "Nisha Shrestha", dealerId: "D007", dealerName: "MAW Dharan", enquiries: 61, testDrives: 24, bookings: 17, retail: 13, revenue: 6500000, targetMonthly: 14, achievedMonthly: 13, rank: 5 },
-  { id: "A015", name: "Ojasvi Basnet", dealerId: "D008", dealerName: "MAW Birgunj", enquiries: 38, testDrives: 14, bookings: 9, retail: 6, revenue: 3000000, targetMonthly: 8, achievedMonthly: 6, rank: 14 },
+  {
+    id: "A001", name: "Sujita Phuyal", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",
+    enquiries: 63, testDrives: 28, bookings: 18, retail: 124,
+    pipelineCount: 53, revenue: 407160000,
+    targetMonthly: 15, achievedMonthly: 15, rank: 1,
+  },
+  {
+    id: "A002", name: "Priya Khadka", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",
+    enquiries: 54, testDrives: 24, bookings: 16, retail: 115,
+    pipelineCount: 42, revenue: 378050000,
+    targetMonthly: 14, achievedMonthly: 14, rank: 2,
+  },
+  {
+    id: "A003", name: "Bimal Dahal", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",
+    enquiries: 48, testDrives: 20, bookings: 14, retail: 110,
+    pipelineCount: 33, revenue: 361050000,
+    targetMonthly: 12, achievedMonthly: 12, rank: 3,
+  },
+  {
+    id: "A004", name: "Arjun Dhungana", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",
+    enquiries: 42, testDrives: 18, bookings: 12, retail: 72,
+    pipelineCount: 32, revenue: 236520000,
+    targetMonthly: 8, achievedMonthly: 8, rank: 4,
+  },
+  {
+    id: "A005", name: "Sushil Khadka", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",
+    enquiries: 56, testDrives: 22, bookings: 11, retail: 31,
+    pipelineCount: 48, revenue: 101849000,
+    targetMonthly: 6, achievedMonthly: 5, rank: 5,
+  },
+  {
+    id: "A006", name: "Sushila Pandey", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",
+    enquiries: 22, testDrives: 8, bookings: 5, retail: 17,
+    pipelineCount: 8, revenue: 55843000,
+    targetMonthly: 4, achievedMonthly: 3, rank: 6,
+  },
+  {
+    id: "A007", name: "Sahil Shrestha", dealerId: "D001", dealerName: "MAW (Naxal Showroom)",
+    enquiries: 38, testDrives: 14, bookings: 7, retail: 12,
+    pipelineCount: 35, revenue: 39396000,
+    targetMonthly: 3, achievedMonthly: 2, rank: 7,
+  },
 ];
