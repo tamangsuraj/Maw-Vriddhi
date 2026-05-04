@@ -1,0 +1,204 @@
+You are a senior frontend engineer building a production-grade SaaS dashboard.
+
+Build a frontend-only car dealership sales and marketing dashboard for a company like MAW Nepal.
+
+TECH STACK:
+- Next.js (App Router)
+- Tailwind CSS
+- shadcn/ui
+- Recharts (for charts)
+- Use ONLY mock data (no backend, no API)
+
+IMPORTANT:
+- DO NOT implement backend
+- DO NOT connect database
+- All data must be mock but structured realistically
+- Focus on UI + state handling + data visualization + forms
+
+-------------------------------------
+CORE PURPOSE:
+
+This system is used by dealership management to:
+- Track daily dealer reports
+- Monitor sales pipelines
+- Analyze stock and offtake
+- Track salesperson performance
+- Monitor enquiries → bookings → retail conversion
+
+-------------------------------------
+MAIN MODULES / PAGES:
+
+-------------------------------------
+1. DASHBOARD (HOME)
+
+Top KPI Cards:
+- Total Enquiries (Today / MTD / YTD)
+- Total Bookings
+- Total Retail (Delivered)
+- Conversion Rate (%)
+- Total Revenue
+- Stock Available
+- Target Achievement %
+
+Charts:
+- Line Chart: Daily enquiries, bookings, retail trend
+- Bar Chart: Model-wise retail sales
+- Pie Chart: Dealer contribution %
+- Funnel Chart: Enquiry → Booking → Retail
+
+Sections:
+- Top performing dealers
+- Low performing dealers (below target)
+- Quick daily summary
+
+-------------------------------------
+2. DAILY REPORT INPUT (CRITICAL FEATURE)
+
+Create a form page where user can input:
+
+Fields:
+- Date
+- Dealer Name (dropdown)
+- Sales Agent Name
+- Number of Enquiries
+- Number of Test Drives
+- Number of Bookings
+- Number of Retails (Deliveries)
+- Revenue amount
+- Remarks
+
+UI Requirements:
+- Clean form with validation UI
+- “Submit” button (mock functionality)
+- Show entered entries in a table below
+- Simulate state update (use React state)
+
+-------------------------------------
+3. PIPELINE MANAGEMENT
+
+Visual pipeline stages:
+- Enquiry
+- Test Drive
+- Booking
+- Retail
+
+Show:
+- Count at each stage
+- Conversion % between stages
+
+UI:
+- Horizontal pipeline cards OR funnel-style visualization
+
+-------------------------------------
+4. DEALER PERFORMANCE PAGE
+
+Table with:
+- Dealer Name
+- Total Enquiries
+- Bookings
+- Retail
+- Conversion %
+- Target vs Achieved %
+- Rank
+
+Add:
+- Sortable columns
+- Filter UI (date range, dealer)
+
+Charts:
+- Dealer comparison bar chart
+
+-------------------------------------
+5. SALES AGENT PERFORMANCE
+
+Same structure but per agent:
+- Leaderboard UI
+- KPI cards per agent
+
+-------------------------------------
+6. STOCK MANAGEMENT UI
+
+Display:
+- Model
+- Variant
+- Color
+- Available Units
+- Location
+
+Sections:
+- Low stock alert
+- Fast-moving models
+- Slow-moving models
+
+Charts:
+- Stock vs Sales comparison
+
+-------------------------------------
+7. TARGET TRACKING
+
+Show:
+- Monthly targets (dealer-wise)
+- MTD progress bar
+- YTD progress
+
+UI:
+- Progress bars
+- Red/green indicators
+
+-------------------------------------
+8. REPORTS PAGE
+
+Show:
+- Daily summary
+- MTD summary
+- YTD summary
+
+Include:
+- Comparison vs previous day/month
+- Growth %
+
+-------------------------------------
+DATA STRUCTURE (MOCK FILES):
+
+Create files inside /data:
+
+- dailyReports.ts
+- dealers.ts
+- agents.ts
+- stock.ts
+- targets.ts
+
+Data must be realistic and interconnected.
+
+-------------------------------------
+UI/UX REQUIREMENTS:
+
+- Sidebar navigation layout
+- Clean SaaS design (like modern CRM tools)
+- Fully responsive
+- Use cards, tables, charts consistently
+- Use skeleton loaders
+- Color system:
+  - Green = good
+  - Red = below target
+  - Yellow = warning
+
+-------------------------------------
+COMPONENT STRUCTURE:
+
+/components
+  /dashboard
+  /forms
+  /charts
+  /tables
+  /layout
+  /pipeline
+
+-------------------------------------
+IMPORTANT RULES:
+
+- DO NOT generate messy or duplicate components
+- Keep code modular and reusable
+- Keep UI clean and professional
+- Ensure charts are working with mock data
+- Simulate real interactions using React state
