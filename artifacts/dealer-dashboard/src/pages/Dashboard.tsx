@@ -11,11 +11,13 @@ import {
 } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
-  Users, TrendingUp, ShoppingCart, Package, DollarSign, Percent, Target,
+  Users, TrendingUp, ShoppingCart, Package, DollarSign, Percent, Target, FileDown, Loader2,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { exportElementAsPDF } from "@/lib/exportPDF";
 
 const COLORS = ["#10b981", "#3b82f6", "#f59e0b", "#8b5cf6", "#ef4444", "#06b6d4", "#ec4899", "#84cc16"];
 
@@ -33,7 +35,23 @@ const modelSalesData = [
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
   useEffect(() => { const t = setTimeout(() => setLoading(false), 600); return () => clearTimeout(t); }, []);
+
+  const handleExportPDF = async () => {
+    if (!contentRef.current) return;
+    setExporting(true);
+    try {
+      await exportElementAsPDF(
+        contentRef.current,
+        "MAW_Nepal_Dashboard_Baisakh2083.pdf",
+        "MAW Nepal — Dashboard · Baisakh 2083"
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const trend = getDailyTrend();
   const totalEnquiries = dealers.reduce((s, d) => s + d.totalEnquiries, 0);
@@ -59,6 +77,18 @@ export default function Dashboard() {
 
   return (
     <AppLayout title="Dashboard" subtitle="MAW Nepal — Baisakh 2083 Sales Overview">
+      <div className="flex justify-end mb-4">
+        <Button
+          size="sm"
+          className="gap-2 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+          onClick={handleExportPDF}
+          disabled={exporting}
+        >
+          {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
+          {exporting ? "Exporting…" : "Export PDF"}
+        </Button>
+      </div>
+      <div ref={contentRef}>
       {loading ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           {Array.from({ length: 7 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-lg" />)}
@@ -192,6 +222,7 @@ export default function Dashboard() {
             </div>
           </Card>
         </div>
+      </div>
       </div>
     </AppLayout>
   );

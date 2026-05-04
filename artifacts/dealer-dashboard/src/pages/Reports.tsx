@@ -6,8 +6,10 @@ import { dealers } from "@/data/dealers";
 import { targets } from "@/data/targets";
 import { dailyReports } from "@/data/dailyReports";
 import { monthlyPerformance } from "@/data/monthlyData";
-import { TrendingUp, TrendingDown, Download, FileText } from "lucide-react";
+import { TrendingUp, TrendingDown, Download, FileText, FileDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useRef, useState } from "react";
+import { exportElementAsPDF } from "@/lib/exportPDF";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   ComposedChart, Line, ReferenceLine,
@@ -41,7 +43,7 @@ const summaryRows = [
   { label: "Total Retail",          mtd: totalRetailMTD,   prev: chaitraPerf.achieved,   ytd: totalRetailYTD },
   { label: "Revenue (NPR M)",       mtd: totalRevMTD/1e6,  prev: 354,                    ytd: totalRevYTD/1e6, isDecimal: true },
   { label: "Conversion Rate %",     mtd: totalEnqMTD > 0 ? (totalRetailMTD/totalEnqMTD)*100 : 0, prev: (107/570)*100, ytd: (totalRetailYTD/totalEnqYTD)*100, isDecimal: true },
-  { label: "Target Achievement %",  mtd: totalRetailTarget > 0 ? (totalRetailMTD/totalRetailTarget)*100 : 0, prev: (107/76)*100, ytd: (totalRetailYTD/(targets.reduce((s,t)=>s+t.targetYTD,0)))*100, isDecimal: true },
+  { label: "Target Achievement %",  mtd: totalRetailTarget > 0 ? (totalRetailMTD/totalRetailTarget)*100 : 0, prev: (107/76)*100, ytd: (totalRetailYTD/monthlyPerformance.reduce((s,m)=>s+m.target,0))*100, isDecimal: true },
 ];
 
 const mtdByDealer = dealers.map(d => ({
@@ -141,20 +143,47 @@ function exportPDF() {
 }
 
 export default function Reports() {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportPagePDF = async () => {
+    if (!contentRef.current) return;
+    setExporting(true);
+    try {
+      await exportElementAsPDF(
+        contentRef.current,
+        "MAW_Nepal_Reports_Baisakh2083.pdf",
+        "MAW Nepal — Reports · Baisakh 2083 MTD"
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <AppLayout title="Reports" subtitle="Daily, MTD and YTD performance summaries — FY 2082-83">
       <div className="flex items-center justify-end gap-2 mb-4">
         <Button variant="outline" size="sm" className="gap-2 text-xs" onClick={exportCSV}>
-          <Download className="w-3.5 h-3.5" /> Export Dealer CSV
+          <Download className="w-3.5 h-3.5" /> Dealer CSV
         </Button>
         <Button variant="outline" size="sm" className="gap-2 text-xs" onClick={exportMonthlyCSV}>
-          <Download className="w-3.5 h-3.5" /> Export Monthly CSV
+          <Download className="w-3.5 h-3.5" /> Monthly CSV
         </Button>
         <Button variant="outline" size="sm" className="gap-2 text-xs" onClick={exportPDF}>
-          <FileText className="w-3.5 h-3.5" /> Print / Save PDF
+          <FileText className="w-3.5 h-3.5" /> Print Report
+        </Button>
+        <Button
+          size="sm"
+          className="gap-2 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+          onClick={handleExportPagePDF}
+          disabled={exporting}
+        >
+          {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
+          {exporting ? "Exporting…" : "Export PDF (with charts)"}
         </Button>
       </div>
 
+      <div ref={contentRef}>
       <Card className="border-card-border bg-card mb-4">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold">Performance Summary — Baisakh 2083 MTD vs Chaitra</CardTitle>
@@ -283,6 +312,7 @@ export default function Reports() {
             </CardContent>
           </Card>
         ))}
+      </div>
       </div>
     </AppLayout>
   );

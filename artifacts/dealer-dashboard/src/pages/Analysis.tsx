@@ -1,5 +1,9 @@
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { FileDown, Loader2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { exportElementAsPDF } from "@/lib/exportPDF";
 import { dealers } from "@/data/dealers";
 import { agents } from "@/data/agents";
 import { targets } from "@/data/targets";
@@ -97,8 +101,37 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 export default function Analysis() {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [exporting, setExporting] = useState(false);
+
+  const handleExportPDF = async () => {
+    if (!contentRef.current) return;
+    setExporting(true);
+    try {
+      await exportElementAsPDF(
+        contentRef.current,
+        "MAW_Nepal_Analysis_FY2082-83.pdf",
+        "MAW Nepal — Analysis Report · FY 2082-83"
+      );
+    } finally {
+      setExporting(false);
+    }
+  };
+
   return (
     <AppLayout title="Analysis" subtitle="FY 2082-83 — Deep-dive performance analytics">
+      <div className="flex justify-end mb-4">
+        <Button
+          size="sm"
+          className="gap-2 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+          onClick={handleExportPDF}
+          disabled={exporting}
+        >
+          {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
+          {exporting ? "Exporting…" : "Export PDF"}
+        </Button>
+      </div>
+      <div ref={contentRef}>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
         <Card className="border-card-border bg-card">
           <CardHeader className="pb-2">
@@ -286,6 +319,7 @@ export default function Analysis() {
           </ResponsiveContainer>
         </CardContent>
       </Card>
+      </div>
     </AppLayout>
   );
 }
