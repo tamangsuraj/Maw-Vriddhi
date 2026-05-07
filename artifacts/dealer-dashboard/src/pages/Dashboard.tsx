@@ -1,10 +1,5 @@
 import { AppLayout } from "@/components/layout/AppLayout";
 import { KpiCard } from "@/components/dashboard/KpiCard";
-import { dealers } from "@/data/dealers";
-import { dailyReports, getDailyTrend } from "@/data/dailyReports";
-import { targets } from "@/data/targets";
-import { stock } from "@/data/stock";
-import { modelMonthly, pipelineFunnel } from "@/data/monthlyData";
 import {
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis,
   CartesianGrid, Tooltip, Legend, ResponsiveContainer,
@@ -13,80 +8,229 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Users, TrendingUp, ShoppingCart, Package, DollarSign, Percent, Target, FileDown, Loader2,
+  Users, TrendingUp, ShoppingCart, Package, Percent, Target, FileDown, Loader2,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useState, useEffect, useRef } from "react";
-import { exportElementAsPDF } from "@/lib/exportPDF";
+import { useMemo, useState, useEffect, useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getDataFiles, getMasterSalesSummary, getMasterStockSummary, getMonthPerformanceSummary, getPipelineSummary } from "@/lib/serverApi";
+import { ExportPdfButton } from "@/components/common/ExportPdfButton";
 
 const COLORS = ["#10b981", "#3b82f6", "#f59e0b", "#8b5cf6", "#ef4444", "#06b6d4", "#ec4899", "#84cc16"];
 
-const fmtCurrency = (n: number) => `NPR ${(n / 1000000).toFixed(1)}M`;
-
-const baisakh = modelMonthly[modelMonthly.length - 1];
-const chaitra = modelMonthly[modelMonthly.length - 2];
-
-const modelSalesData = [
-  { model: "NAMMI Box E3",  thisMonth: baisakh.nammiE3Ach,     lastMonth: chaitra.nammiE3Ach },
-  { model: "NAMMI VIGO E2+",thisMonth: baisakh.nammiE2PlusAch, lastMonth: chaitra.nammiE2PlusAch },
-  { model: "SERES",         thisMonth: baisakh.seresAch,       lastMonth: chaitra.seresAch },
-  { model: "Hunter",        thisMonth: baisakh.hunterAch,      lastMonth: chaitra.hunterAch },
-];
-
 export default function Dashboard() {
   const [loading, setLoading] = useState(true);
-  const [exporting, setExporting] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState<string | null>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   useEffect(() => { const t = setTimeout(() => setLoading(false), 600); return () => clearTimeout(t); }, []);
 
-  const handleExportPDF = async () => {
-    if (!contentRef.current) return;
-    setExporting(true);
-    try {
-      await exportElementAsPDF(
-        contentRef.current,
-        "MAW_Nepal_Dashboard_Baisakh2083.pdf",
-        "MAW Nepal — Dashboard · Baisakh 2083"
-      );
-    } finally {
-      setExporting(false);
+  const filesQuery = useQuery({
+    queryKey: ["data-files"],
+    queryFn: getDataFiles,
+    staleTime: 30_000,
+  });
+
+  const monthPerfFiles = useMemo(() => {
+    const files = filesQuery.data?.files ?? [];
+    return files.filter((f) => f.kind === "month-performance");
+  }, [filesQuery.data]);
+
+  const productOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const f of monthPerfFiles) {
+      if (f.product) set.add(f.product.toLowerCase());
     }
+    return Array.from(set)
+      .sort()
+      .map((p) => ({ id: p, label: p.charAt(0).toUpperCase() + p.slice(1) }));
+  }, [monthPerfFiles]);
+
+  useEffect(() => {
+    if (!selectedProduct && productOptions.length > 0) {
+      setSelectedProduct(productOptions[0]?.id ?? null);
+    }
+  }, [productOptions, selectedProduct]);
+
+  const latestMonthForSelectedProduct = useMemo(() => {
+    if (!selectedProduct) return null;
+    const pool = monthPerfFiles.filter(
+      (f) => (f.product ?? "").toLowerCase() === selectedProduct.toLowerCase(),
+    );
+    if (!pool.length) return null;
+    const file = pool.sort((a, b) => b.mtimeMs - a.mtimeMs)[0];
+    return { product: file.product, month: file.month, monthLabel: file.month ?? "Current Month" };
+  }, [monthPerfFiles, selectedProduct]);
+
+  const prevMonthForSelectedProduct = useMemo(() => {
+    if (!selectedProduct) return null;
+    const pool = monthPerfFiles
+      .filter((f) => (f.product ?? "").toLowerCase() === selectedProduct.toLowerCase())
+      .sort((a, b) => b.mtimeMs - a.mtimeMs);
+    const prev = pool[1];
+    if (!prev) return null;
+    return { product: prev.product, month: prev.month, monthLabel: prev.month ?? "Previous Month" };
+  }, [monthPerfFiles, selectedProduct]);
+
+  const monthPerfQuery = useQuery({
+    enabled: !!latestMonthForSelectedProduct,
+    queryKey: ["month-performance", latestMonthForSelectedProduct?.product, latestMonthForSelectedProduct?.month],
+    queryFn: () =>
+      getMonthPerformanceSummary({
+        product: latestMonthForSelectedProduct?.product,
+        month: latestMonthForSelectedProduct?.month,
+      }),
+    staleTime: 30_000,
+  });
+
+  const prevMonthPerfQuery = useQuery({
+    enabled: !!prevMonthForSelectedProduct,
+    queryKey: ["month-performance-prev", prevMonthForSelectedProduct?.product, prevMonthForSelectedProduct?.month],
+    queryFn: () =>
+      getMonthPerformanceSummary({
+        product: prevMonthForSelectedProduct?.product,
+        month: prevMonthForSelectedProduct?.month,
+      }),
+    staleTime: 30_000,
+  });
+
+  const pipelineQuery = useQuery({
+    queryKey: ["pipeline-summary"],
+    queryFn: getPipelineSummary,
+    staleTime: 30_000,
+  });
+
+  const stockQuery = useQuery({
+    queryKey: ["master-stock-summary"],
+    queryFn: getMasterStockSummary,
+    staleTime: 30_000,
+  });
+
+  const masterSalesQuery = useQuery({
+    enabled: !!latestMonthForSelectedProduct?.month,
+    queryKey: ["master-sales-summary", latestMonthForSelectedProduct?.month],
+    queryFn: () => getMasterSalesSummary({ month: latestMonthForSelectedProduct?.month }),
+    staleTime: 30_000,
+  });
+
+  const trend = (monthPerfQuery.data?.dailyTrend ?? []).map((d) => ({
+    date: String(d.day),
+    enquiries: d.enquiries ?? 0,
+    bookings: d.bookings ?? 0,
+    retail: d.retail ?? 0,
+  }));
+
+  const totalEnquiries = monthPerfQuery.data?.totals.enquiries ?? null;
+  const totalBookings = monthPerfQuery.data?.totals.monthBooking ?? null;
+  const totalRetail = monthPerfQuery.data?.totals.retail ?? null;
+  const conversionRate =
+    typeof totalEnquiries === "number" && totalEnquiries > 0 && typeof totalRetail === "number"
+      ? ((totalRetail / totalEnquiries) * 100).toFixed(1)
+      : null;
+
+  const prevEnquiries = prevMonthPerfQuery.data?.totals.enquiries ?? null;
+  const prevBookings = prevMonthPerfQuery.data?.totals.monthBooking ?? null;
+  const prevRetail = prevMonthPerfQuery.data?.totals.retail ?? null;
+  const prevConversion =
+    typeof prevEnquiries === "number" && prevEnquiries > 0 && typeof prevRetail === "number"
+      ? (prevRetail / prevEnquiries) * 100
+      : null;
+
+  const pctChange = (current: number | null, prev: number | null) => {
+    if (typeof current !== "number" || typeof prev !== "number" || prev <= 0) return undefined;
+    return ((current - prev) / prev) * 100;
   };
 
-  const trend = getDailyTrend();
-  const totalEnquiries = dealers.reduce((s, d) => s + d.totalEnquiries, 0);
-  const totalBookings = dealers.reduce((s, d) => s + d.bookings, 0);
-  const totalRetail = dealers.reduce((s, d) => s + d.retail, 0);
-  const conversionRate = totalEnquiries > 0 ? ((totalRetail / totalEnquiries) * 100).toFixed(1) : "0.0";
-  const totalRevenue = dailyReports.reduce((s, r) => s + r.revenue, 0);
-  const totalStock = stock.reduce((s, st) => s + st.availableUnits, 0);
-  const totalTarget = targets.reduce((s, t) => s + t.retailTarget, 0);
-  const targetAchievement = totalTarget > 0 ? ((totalRetail / totalTarget) * 100).toFixed(1) : "0.0";
+  const enquiriesTrend = pctChange(totalEnquiries, prevEnquiries);
+  const bookingsTrend = pctChange(totalBookings, prevBookings);
+  const retailTrend = pctChange(totalRetail, prevRetail);
+  const conversionTrend = typeof conversionRate === "string" && typeof prevConversion === "number" && prevConversion > 0
+    ? ((Number(conversionRate) - prevConversion) / prevConversion) * 100
+    : undefined;
 
-  const pieData = dealers
-    .filter(d => d.retail > 0)
-    .map(d => ({
-      name: d.name.replace(" (Naxal Showroom)", "").replace(" Brothers", "").replace(" Enterprise", "").replace(" Motors", "").replace(" Automobiles", "").replace(" Auto Mart", "").replace(" Automotives", ""),
-      value: d.retail,
+  const totalStock: number | null = typeof stockQuery.data?.inStockVehicles === "number" ? stockQuery.data.inStockVehicles : null;
+
+  const targetAchievement: number | null = (() => {
+    const t = masterSalesQuery.data?.totalTarget ?? null;
+    const a = masterSalesQuery.data?.totalAchievement ?? null;
+    if (typeof t === "number" && t > 0 && typeof a === "number") return (a / t) * 100;
+    return null;
+  })();
+
+  const comparisonLabel = prevMonthForSelectedProduct?.month
+    ? `vs ${prevMonthForSelectedProduct.month} MTD`
+    : "vs previous MTD";
+
+  const pieData = (monthPerfQuery.data?.dealerTotals ?? [])
+    .filter((d) => (d.retail ?? 0) > 0)
+    .map((d) => ({
+      name: d.dealer,
+      value: d.retail ?? 0,
     }));
-  const topDealers = [...dealers].sort((a, b) => b.retail - a.retail).slice(0, 4);
-  const lowDealers = [...dealers]
-    .filter(d => d.targetMonthly > 0)
-    .sort((a, b) => (a.achievedMonthly / a.targetMonthly) - (b.achievedMonthly / b.targetMonthly))
-    .slice(0, 3);
+
+  const topDealers = [...(monthPerfQuery.data?.dealerTotals ?? [])]
+    .filter((d) => (d.retail ?? 0) > 0)
+    .sort((a, b) => (b.retail ?? 0) - (a.retail ?? 0))
+    .slice(0, 4);
+
+  const pipelineFunnel = useMemo(() => {
+    const totalByStage = pipelineQuery.data?.totalByStage ?? {};
+    const order = [
+      { stage: "Visits/Events", key: "visitsEvents", fill: "#3b82f6" },
+      { stage: "Pipeline", key: "pipeline", fill: "#60a5fa" },
+      { stage: "Booking", key: "booking", fill: "#f59e0b" },
+      { stage: "Delivered", key: "delivered", fill: "#10b981" },
+      { stage: "Dropouts", key: "dropouts", fill: "#ef4444" },
+      { stage: "Cancelled", key: "cancelled", fill: "#8b5cf6" },
+    ];
+    return order.map((o) => {
+      const value =
+        typeof (totalByStage as Record<string, number | undefined>)[o.key] === "number"
+          ? (totalByStage as Record<string, number | undefined>)[o.key]
+          : 0;
+      return {
+        stage: o.stage,
+        count: Number(value ?? 0),
+        fill: o.fill,
+      };
+    });
+  }, [pipelineQuery.data]);
 
   return (
-    <AppLayout title="Dashboard" subtitle="MAW Nepal — Baisakh 2083 Sales Overview">
-      <div className="flex justify-end mb-4">
-        <Button
-          size="sm"
-          className="gap-2 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
-          onClick={handleExportPDF}
-          disabled={exporting}
-        >
-          {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileDown className="w-3.5 h-3.5" />}
-          {exporting ? "Exporting…" : "Export PDF"}
-        </Button>
+    <AppLayout
+      title="Dashboard"
+      subtitle={
+        monthPerfQuery.data
+          ? `MAW Nepal — ${monthPerfQuery.data.monthLabel} · ${monthPerfQuery.data.product.toUpperCase()}`
+          : "MAW Nepal — Data not loaded"
+      }
+    >
+      <div className="flex flex-col gap-3 mb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-2">
+          {productOptions.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setSelectedProduct(opt.id)}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium border ${
+                selectedProduct === opt.id
+                  ? "text-white bg-brand-gradient border-transparent"
+                  : "text-muted-foreground bg-secondary border-secondary-border hover:bg-muted"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+          {productOptions.length === 0 && (
+            <span className="text-xs text-muted-foreground">No monthly brand reports detected.</span>
+          )}
+        </div>
+        <div className="flex justify-end">
+          <ExportPdfButton
+            targetRef={contentRef}
+            filename={`MAW_Vriddhi_Dashboard_${monthPerfQuery.data?.product ?? "brand"}.pdf`}
+            title={`MAW Vriddhi — Dashboard · ${monthPerfQuery.data?.monthLabel ?? ""}`}
+          />
+        </div>
       </div>
       <div ref={contentRef}>
       {loading ? (
@@ -95,20 +239,71 @@ export default function Dashboard() {
         </div>
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <KpiCard label="Total Enquiries" value={totalEnquiries.toLocaleString()} subValue="Baisakh MTD — all dealers" trend={8.4} trendLabel="vs Chaitra" icon={<Users className="w-4 h-4" />} variant="default" />
-          <KpiCard label="Total Bookings" value={totalBookings.toLocaleString()} subValue="Baisakh MTD confirmed" trend={5.2} trendLabel="vs Chaitra" icon={<ShoppingCart className="w-4 h-4" />} variant="success" />
-          <KpiCard label="Total Retail" value={totalRetail.toLocaleString()} subValue="Units delivered Baisakh MTD" trend={-40.2} trendLabel="vs Chaitra (107)" icon={<TrendingUp className="w-4 h-4" />} variant="danger" />
-          <KpiCard label="Conversion Rate" value={`${conversionRate}%`} subValue="Enquiry → Retail" trend={0.3} trendLabel="vs Chaitra" icon={<Percent className="w-4 h-4" />} variant="warning" />
-          <KpiCard label="MTD Revenue" value={fmtCurrency(totalRevenue)} subValue="NPR from deliveries" trend={6.8} trendLabel="vs Chaitra" icon={<DollarSign className="w-4 h-4" />} variant="success" />
-          <KpiCard label="Stock Available" value={totalStock.toLocaleString()} subValue="Units in inventory" trend={-4.5} trendLabel="vs last month" icon={<Package className="w-4 h-4" />} variant="warning" />
-          <KpiCard label="Target Achievement" value={`${targetAchievement}%`} subValue="Retail vs Baisakh target (101)" trend={1.2} trendLabel="vs Chaitra" icon={<Target className="w-4 h-4" />} variant={parseFloat(targetAchievement) >= 90 ? "success" : parseFloat(targetAchievement) >= 70 ? "warning" : "danger"} />
+          <KpiCard
+            label="Total Enquiries"
+            value={typeof totalEnquiries === "number" ? totalEnquiries.toLocaleString() : "Data not available"}
+            subValue={monthPerfQuery.data ? `${monthPerfQuery.data.monthLabel} — ${monthPerfQuery.data.product.toUpperCase()}` : undefined}
+            trend={enquiriesTrend}
+            trendLabel={comparisonLabel}
+            icon={<Users className="w-4 h-4" />}
+            variant="default"
+          />
+          <KpiCard
+            label="Total Bookings"
+            value={typeof totalBookings === "number" ? totalBookings.toLocaleString() : "Data not available"}
+            subValue="Month booking (from Excel)"
+            trend={bookingsTrend}
+            trendLabel={comparisonLabel}
+            icon={<ShoppingCart className="w-4 h-4" />}
+            variant="success"
+          />
+          <KpiCard
+            label="Total Retail"
+            value={typeof totalRetail === "number" ? totalRetail.toLocaleString() : "Data not available"}
+            subValue={
+              typeof targetAchievement === "number"
+                ? `Units retail (from Excel) · Ach: ${targetAchievement.toFixed(1)}%`
+                : "Units retail (from Excel)"
+            }
+            trend={retailTrend}
+            trendLabel={comparisonLabel}
+            icon={<TrendingUp className="w-4 h-4" />}
+            variant="default"
+          />
+          <KpiCard
+            label="Conversion Rate"
+            value={conversionRate ? `${conversionRate}%` : "Data not available"}
+            subValue="Enquiry → Retail"
+            trend={conversionTrend}
+            trendLabel={comparisonLabel}
+            icon={<Percent className="w-4 h-4" />}
+            variant="warning"
+          />
+          <KpiCard
+            label="Stock Available"
+            value={typeof totalStock === "number" ? totalStock.toLocaleString() : "Data not available"}
+            subValue="Will be sourced from Master Stock"
+            icon={<Package className="w-4 h-4" />}
+            variant="warning"
+          />
+          <KpiCard
+            label="Target Achievement"
+            value={typeof targetAchievement === "number" ? `${targetAchievement.toFixed(1)}%` : "Data not available"}
+            subValue={
+              latestMonthForSelectedProduct?.month
+                ? `Retail vs target — ${latestMonthForSelectedProduct.month}`
+                : "Retail vs target"
+            }
+            icon={<Target className="w-4 h-4" />}
+            variant="default"
+          />
         </div>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
         <Card className="border-card-border bg-card">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold">Baisakh Daily Trend — Enquiries, Bookings, Retail</CardTitle>
+            <CardTitle className="text-sm font-semibold">Daily Trend — Enquiries, Bookings, Retail</CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={220}>
@@ -128,18 +323,21 @@ export default function Dashboard() {
 
         <Card className="border-card-border bg-card">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold">Model-wise Retail — Baisakh vs Chaitra (Units)</CardTitle>
+            <CardTitle className="text-sm font-semibold">Dealer Retail Contribution — Month-to-date</CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={modelSalesData} barGap={2} barCategoryGap="30%">
+              <BarChart
+                data={topDealers.map((d) => ({ dealer: d.dealer, retail: d.retail ?? 0 }))}
+                barGap={2}
+                barCategoryGap="30%"
+              >
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="model" tick={{ fontSize: 9 }} stroke="hsl(var(--muted-foreground))" angle={-15} textAnchor="end" height={45} />
+                <XAxis dataKey="dealer" tick={{ fontSize: 9 }} stroke="hsl(var(--muted-foreground))" angle={-15} textAnchor="end" height={55} />
                 <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
                 <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 6, fontSize: 12 }} />
                 <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="thisMonth" fill="#10b981" name="Baisakh MTD" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="lastMonth" fill="#3b82f6" name="Chaitra" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="retail" fill="#10b981" name="Retail" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -179,14 +377,19 @@ export default function Dashboard() {
                   <div className="w-full bg-muted rounded-full h-5 overflow-hidden">
                     <div
                       className="h-5 rounded-full transition-all duration-700 flex items-center justify-end pr-2"
-                      style={{ width: `${(stage.count / pipelineFunnel[0].count) * 100}%`, background: stage.fill }}
+                      style={{ width: `${pipelineFunnel[0]?.count ? (stage.count / pipelineFunnel[0].count) * 100 : 0}%`, background: stage.fill }}
                     >
-                      <span className="text-white text-[10px] font-bold">{((stage.count / pipelineFunnel[0].count) * 100).toFixed(0)}%</span>
+                      <span className="text-white text-[10px] font-bold">
+                        {pipelineFunnel[0]?.count ? ((stage.count / pipelineFunnel[0].count) * 100).toFixed(0) : "0"}%
+                      </span>
                     </div>
                   </div>
                   {i < pipelineFunnel.length - 2 && (
                     <div className="text-[10px] text-muted-foreground text-right">
-                      {((pipelineFunnel[i + 1].count / stage.count) * 100).toFixed(0)}% → next stage
+                      {stage.count > 0
+                        ? `${(((pipelineFunnel[i + 1].count ?? 0) / stage.count) * 100).toFixed(0)}%`
+                        : "0%"}{" "}
+                      → next stage
                     </div>
                   )}
                 </div>
@@ -200,23 +403,12 @@ export default function Dashboard() {
             <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Top Performers — Baisakh</div>
             <div className="space-y-2">
               {topDealers.map((d, i) => (
-                <div key={d.id} className="flex items-center justify-between">
+                <div key={d.dealer} className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="w-5 h-5 rounded-full bg-emerald-500/10 text-emerald-600 text-[10px] font-bold flex items-center justify-center">{i + 1}</span>
-                    <span className="text-xs text-foreground truncate max-w-[110px]">{d.name.replace(" (Naxal Showroom)", "").replace(" Brothers", "").replace(" Enterprise", "")}</span>
+                    <span className="text-xs text-foreground truncate max-w-[160px]">{d.dealer}</span>
                   </div>
-                  <Badge variant="secondary" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-0">{d.retail} units</Badge>
-                </div>
-              ))}
-            </div>
-          </Card>
-          <Card className="border-card-border bg-card p-4">
-            <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Below Target — Baisakh</div>
-            <div className="space-y-2">
-              {lowDealers.map(d => (
-                <div key={d.id} className="flex items-center justify-between">
-                  <span className="text-xs text-foreground truncate max-w-[120px]">{d.name.replace(" (Naxal Showroom)", "").replace(" Brothers", "").replace(" Enterprise", "")}</span>
-                  <Badge variant="secondary" className="text-[10px] bg-red-500/10 text-red-500 border-0">{((d.achievedMonthly / d.targetMonthly) * 100).toFixed(0)}%</Badge>
+                  <Badge variant="secondary" className="text-[10px] bg-emerald-500/10 text-emerald-600 border-0">{d.retail ?? 0} units</Badge>
                 </div>
               ))}
             </div>

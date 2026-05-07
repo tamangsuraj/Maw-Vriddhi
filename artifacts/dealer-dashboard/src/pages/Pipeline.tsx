@@ -1,44 +1,49 @@
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { dealers } from "@/data/dealers";
 import { TrendingUp, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell,
-} from "recharts";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { useQuery } from "@tanstack/react-query";
+import { getPipelineSummary } from "@/lib/serverApi";
 
 const stages = [
-  { key: "enquiries", label: "Enquiry", color: "#3b82f6", bg: "bg-blue-500/10", text: "text-blue-500" },
-  { key: "testDrives", label: "Test Drive", color: "#8b5cf6", bg: "bg-violet-500/10", text: "text-violet-500" },
-  { key: "bookings", label: "Booking", color: "#f59e0b", bg: "bg-amber-500/10", text: "text-amber-500" },
-  { key: "retail", label: "Retail", color: "#10b981", bg: "bg-emerald-500/10", text: "text-emerald-500" },
-];
-
-const pipelineTotals = {
-  enquiries: dealers.reduce((s, d) => s + d.totalEnquiries, 0),
-  testDrives: Math.round(dealers.reduce((s, d) => s + d.totalEnquiries, 0) * 0.402),
-  bookings: dealers.reduce((s, d) => s + d.bookings, 0),
-  retail: dealers.reduce((s, d) => s + d.retail, 0),
-};
-
-const dealerPipelineData = dealers.map(d => ({
-  name: d.name.replace("MAW ", ""),
-  Enquiries: d.totalEnquiries,
-  Bookings: d.bookings,
-  Retail: d.retail,
-}));
+  { key: "visitsEvents", label: "Visits/Events", color: "#3b82f6", text: "text-blue-500" },
+  { key: "pipeline", label: "Pipeline", color: "#60a5fa", text: "text-sky-500" },
+  { key: "booking", label: "Booking", color: "#f59e0b", text: "text-amber-500" },
+  { key: "delivered", label: "Delivered", color: "#10b981", text: "text-emerald-500" },
+] as const;
 
 export default function Pipeline() {
-  const vals = [pipelineTotals.enquiries, pipelineTotals.testDrives, pipelineTotals.bookings, pipelineTotals.retail];
+  const q = useQuery({
+    queryKey: ["pipeline-summary"],
+    queryFn: getPipelineSummary,
+    staleTime: 30_000,
+  });
+
+  const totals = (q.data?.totalByStage ?? {}) as Record<string, number | undefined>;
+  const vals = stages.map((s) => Number(totals[s.key] ?? 0));
+  const totalTop = vals[0] ?? 0;
+
+  const byModelChartData = Object.values(
+    (q.data?.byModel ?? [])
+      .filter((r) => r.stage === "pipeline" || r.stage === "booking" || r.stage === "delivered")
+      .reduce((acc: Record<string, { model: string; pipeline: number; booking: number; delivered: number }>, r) => {
+        acc[r.model] ??= { model: r.model, pipeline: 0, booking: 0, delivered: 0 };
+        acc[r.model][r.stage as "pipeline" | "booking" | "delivered"] = r.count;
+        return acc;
+      }, {}),
+  )
+    .sort((a, b) => b.pipeline - a.pipeline)
+    .slice(0, 12);
 
   return (
-    <AppLayout title="Pipeline Management" subtitle="Track enquiry to retail conversion stages">
+    <AppLayout title="Pipeline" subtitle={q.data ? `Source: ${q.data.fileName}` : "Loading…"}>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {stages.map((stage, i) => {
           const val = vals[i];
           const prev = i > 0 ? vals[i - 1] : null;
           const convRate = prev ? ((val / prev) * 100).toFixed(1) : null;
-          const width = (val / vals[0]) * 100;
+          const width = totalTop ? (val / totalTop) * 100 : 0;
           return (
             <Card key={stage.key} className="border-card-border bg-card" data-testid={`pipeline-stage-${stage.key}`}>
               <CardContent className="p-5">
@@ -58,7 +63,7 @@ export default function Pipeline() {
                     style={{ width: `${width}%`, background: stage.color }}
                   />
                 </div>
-                <div className="text-xs text-muted-foreground mt-1">{width.toFixed(0)}% of enquiries</div>
+                <div className="text-xs text-muted-foreground mt-1">{width.toFixed(0)}% of top stage</div>
               </CardContent>
             </Card>
           );
@@ -74,38 +79,21 @@ export default function Pipeline() {
             <div className="space-y-4 pt-2">
               {stages.map((stage, i) => {
                 const val = vals[i];
-                const width = (val / vals[0]) * 100;
+                const width = totalTop ? (val / totalTop) * 100 : 0;
                 return (
                   <div key={stage.key} className="space-y-1.5">
                     <div className="flex justify-between text-xs">
                       <span className={cn("font-semibold", stage.text)}>{stage.label}</span>
-                      <span className="text-foreground font-bold">{val.toLocaleString()} units</span>
+                      <span className="text-foreground font-bold">{val.toLocaleString()} records</span>
                     </div>
                     <div className="w-full bg-muted rounded-sm h-7 overflow-hidden">
-                      <div
-                        className="h-7 rounded-sm flex items-center px-3"
-                        style={{ width: `${width}%`, background: stage.color }}
-                      >
+                      <div className="h-7 rounded-sm flex items-center px-3" style={{ width: `${width}%`, background: stage.color }}>
                         <span className="text-white text-xs font-bold">{width.toFixed(1)}%</span>
                       </div>
                     </div>
                   </div>
                 );
               })}
-              <div className="pt-2 grid grid-cols-3 gap-2">
-                <div className="text-center p-2 rounded bg-muted">
-                  <div className="text-xs text-muted-foreground">Enq → TD</div>
-                  <div className="font-bold text-violet-500">{((pipelineTotals.testDrives / pipelineTotals.enquiries) * 100).toFixed(1)}%</div>
-                </div>
-                <div className="text-center p-2 rounded bg-muted">
-                  <div className="text-xs text-muted-foreground">TD → Book</div>
-                  <div className="font-bold text-amber-500">{((pipelineTotals.bookings / pipelineTotals.testDrives) * 100).toFixed(1)}%</div>
-                </div>
-                <div className="text-center p-2 rounded bg-muted">
-                  <div className="text-xs text-muted-foreground">Book → Retail</div>
-                  <div className="font-bold text-emerald-500">{((pipelineTotals.retail / pipelineTotals.bookings) * 100).toFixed(1)}%</div>
-                </div>
-              </div>
             </div>
           </CardContent>
         </Card>
@@ -114,19 +102,19 @@ export default function Pipeline() {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-primary" />
-              Dealer Pipeline Comparison
+              Pipeline by Model (Top 12)
             </CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={dealerPipelineData} barGap={2} barCategoryGap="35%">
+              <BarChart data={byModelChartData} barGap={2} barCategoryGap="35%">
                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                <XAxis dataKey="name" tick={{ fontSize: 9 }} stroke="hsl(var(--muted-foreground))" angle={-30} textAnchor="end" height={45} />
+                <XAxis dataKey="model" tick={{ fontSize: 9 }} stroke="hsl(var(--muted-foreground))" angle={-30} textAnchor="end" height={45} />
                 <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
                 <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 6, fontSize: 12 }} />
-                <Bar dataKey="Enquiries" fill="#3b82f6" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="Bookings" fill="#f59e0b" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="Retail" fill="#10b981" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="pipeline" fill="#60a5fa" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="booking" fill="#f59e0b" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="delivered" fill="#10b981" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

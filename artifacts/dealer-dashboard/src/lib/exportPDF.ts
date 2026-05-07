@@ -6,16 +6,24 @@ export async function exportElementAsPDF(
   filename: string,
   title?: string
 ) {
+  // Ensure a clean export background regardless of theme/styles.
   const originalBg = element.style.background;
-  element.style.background = "hsl(222 47% 11%)";
+  element.style.background = "#ffffff";
 
   const canvas = await html2canvas(element, {
-    scale: 2,
+    scale: Math.min(2, window.devicePixelRatio || 2),
     useCORS: true,
+    allowTaint: true,
     logging: false,
-    backgroundColor: "#0f172a",
+    backgroundColor: "#ffffff",
     windowWidth: element.scrollWidth,
     windowHeight: element.scrollHeight,
+    scrollX: 0,
+    scrollY: -window.scrollY,
+    onclone: (doc) => {
+      // Avoid sticky overlays affecting capture.
+      doc.querySelectorAll("[data-pdf-ignore='true']").forEach((el) => el.remove());
+    },
   });
 
   element.style.background = originalBg;
@@ -71,5 +79,14 @@ export async function exportElementAsPDF(
     }
   }
 
-  pdf.save(filename);
+  // More reliable download across browsers than pdf.save in some cases.
+  const blob = pdf.output("blob");
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }

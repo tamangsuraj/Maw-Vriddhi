@@ -4,29 +4,62 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/Dashboard";
-import DailyReport from "@/pages/DailyReport";
 import Pipeline from "@/pages/Pipeline";
-import Dealers from "@/pages/Dealers";
-import Agents from "@/pages/Agents";
-import Stock from "@/pages/Stock";
-import Targets from "@/pages/Targets";
+import MasterSales from "@/pages/MasterSales";
+import MasterStock from "@/pages/MasterStock";
+import MonthPerformance from "@/pages/MonthPerformance";
 import Analysis from "@/pages/Analysis";
-import Reports from "@/pages/Reports";
+import DailyReport from "@/pages/DailyReport";
+import Login from "@/pages/Login";
+import { AuthProvider, useAuth } from "@/lib/auth";
 
 const queryClient = new QueryClient();
+
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  if (!user) return <Login />;
+  return <>{children}</>;
+}
 
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
-      <Route path="/daily-report" component={DailyReport} />
-      <Route path="/pipeline" component={Pipeline} />
-      <Route path="/dealers" component={Dealers} />
-      <Route path="/agents" component={Agents} />
-      <Route path="/stock" component={Stock} />
-      <Route path="/targets" component={Targets} />
-      <Route path="/analysis" component={Analysis} />
-      <Route path="/reports" component={Reports} />
+      <Route path="/login" component={Login} />
+      <Route path="/">
+        <RequireAuth>
+          <Dashboard />
+        </RequireAuth>
+      </Route>
+      <Route path="/pipeline">
+        <RequireAuth>
+          <Pipeline />
+        </RequireAuth>
+      </Route>
+      <Route path="/master-sales">
+        <RequireAuth>
+          <MasterSales />
+        </RequireAuth>
+      </Route>
+      <Route path="/master-stock">
+        <RequireAuth>
+          <MasterStock />
+        </RequireAuth>
+      </Route>
+      <Route path="/month-performance">
+        <RequireAuth>
+          <MonthPerformance />
+        </RequireAuth>
+      </Route>
+      <Route path="/analysis">
+        <RequireAuth>
+          <Analysis />
+        </RequireAuth>
+      </Route>
+      <Route path="/daily-report">
+        <RequireAuth>
+          <DailyReport />
+        </RequireAuth>
+      </Route>
       <Route component={NotFound} />
     </Switch>
   );
@@ -35,12 +68,14 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
-        </WouterRouter>
-        <Toaster />
-      </TooltipProvider>
+      <AuthProvider>
+        <TooltipProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <Router />
+          </WouterRouter>
+          <Toaster />
+        </TooltipProvider>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
